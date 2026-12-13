@@ -6,7 +6,7 @@ import type { RosterEntry } from "./net/transport";
 import { getRuntime } from "./runtime";
 import { resetToIdle, startRace } from "./sim/sim";
 
-export type Phase = "menu" | "customize" | "countdown" | "racing" | "finished";
+export type Phase = "menu" | "customize" | "missions" | "countdown" | "racing" | "finished";
 export type Profile = { name: string; hoodie: string; pants: string };
 
 export const HOODIE_COLORS = ["#e8232f", "#2f6bff", "#18b56b", "#ff9d1c", "#8a4bff", "#1f1f2b"] as const;
@@ -143,6 +143,7 @@ type GameStore = {
 
   play: () => void;
   openCustomize: () => void;
+  openMissions: () => void;
   backToMenu: () => void;
   setProfile: (patch: Partial<Profile>) => void;
   finish: (time: number, falls: number) => void;
@@ -193,6 +194,11 @@ export const useGame = create<GameStore>((set, get) => ({
   openCustomize: () => {
     resetToIdle(getRuntime().game);
     set({ phase: "customize" });
+  },
+
+  openMissions: () => {
+    resetToIdle(getRuntime().game);
+    set({ phase: "missions" });
   },
 
   backToMenu: () => {

@@ -12,6 +12,7 @@ const CONTROLS: [string, string][] = [
 export function Menu() {
   const play = useGame((s) => s.play);
   const openCustomize = useGame((s) => s.openCustomize);
+  const openMissions = useGame((s) => s.openMissions);
   const best = useGame((s) => s.bestTime);
   return (
     <div className="pointer-events-none absolute inset-0 flex items-center p-6 sm:p-12">
@@ -30,6 +31,9 @@ export function Menu() {
           </GameButton>
           <GameButton variant="secondary" onClick={openCustomize}>
             PERSONALIZAR
+          </GameButton>
+          <GameButton variant="secondary" onClick={openMissions}>
+            MISSÕES
           </GameButton>
           {best !== null && (
             <p className="text-center font-bold text-muted-foreground">

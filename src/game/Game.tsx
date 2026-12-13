@@ -7,6 +7,7 @@ import { connectTransport, useGame } from "./store";
 import { Customize } from "./ui/Customize";
 import { Hud } from "./ui/Hud";
 import { Menu } from "./ui/Menu";
+import { Missions } from "./ui/Missions";
 import { Victory } from "./ui/Victory";
 
 export function Game() {
@@ -26,6 +27,7 @@ export function Game() {
       </div>
       {phase === "menu" && <Menu />}
       {phase === "customize" && <Customize />}
+      {phase === "missions" && <Missions />}
       {(phase === "countdown" || phase === "racing") && <Hud />}
       {phase === "finished" && <Victory />}
     </main>
