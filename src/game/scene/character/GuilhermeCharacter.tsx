@@ -1,5 +1,7 @@
-// Stylised stand-in for Guilherme Donatangelo, built from simple shapes after
-// his reference photo (brown swept hair, red hoodie) and animated in code.
+// Stylised stand-in for Guilherme Donatangelo: a chunky party-game body (big
+// rounded head, pill eyes, stubby limbs) with his look from the reference
+// photo (brown swept hair, red hoodie), animated in code.
+import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
@@ -8,7 +10,7 @@ import type { CharacterProps } from "./types";
 
 const SKIN = "#f0b490";
 const HAIR = "#4a2f20";
-const SHOE = "#f7f4ef";
+const SHOE = "#1b1722";
 const DARK = "#2a1a16";
 
 type Joints = {
@@ -18,12 +20,12 @@ type Joints = {
 };
 
 const rest = (): Joints => ({
-  hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, shZ: 0.12, el: -0.15,
+  hipL: 0, hipR: 0, kneeL: 0, kneeR: 0, shL: 0, shR: 0, shZ: 0.22, el: -0.15,
   lean: 0, pitch: 0, bob: 0, offY: 0, headX: 0,
 });
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const HIP_Y = 0.91;
+const HIP_Y = 0.48;
 
 export function GuilhermeCharacter({ pose, look }: CharacterProps) {
   const body = useRef<Group>(null);
@@ -52,7 +54,7 @@ export function GuilhermeCharacter({ pose, look }: CharacterProps) {
       const s = Math.sin(stride.current);
       const c = Math.cos(stride.current);
       const swing = lerp(0.55, 1.0, w);
-      const knee = lerp(0.9, 1.7, w);
+      const knee = lerp(0.7, 1.3, w);
       const arm = lerp(0.5, 1.1, w);
       j.hipL = -swing * s - 0.1 * w;
       j.hipR = swing * s - 0.1 * w;
@@ -65,13 +67,13 @@ export function GuilhermeCharacter({ pose, look }: CharacterProps) {
       j.bob = lerp(0.03, 0.07, w) * Math.abs(s);
     } else if (anim === "jump") {
       j.hipL = -0.9; j.kneeL = 1.3; j.hipR = 0.15; j.kneeR = 0.5;
-      j.shL = -2.6; j.shR = -2.6; j.shZ = 0.25; j.el = -0.2; j.lean = 0.05;
+      j.shL = -2.6; j.shR = -2.6; j.shZ = 0.5; j.el = -0.2; j.lean = 0.05;
     } else if (anim === "fall") {
       const f = 0.2 * Math.sin(t * 11);
       j.hipL = -0.35 + f; j.hipR = 0.3 - f; j.kneeL = 0.5; j.kneeR = 0.5;
       j.shL = -0.3; j.shR = -0.3; j.shZ = 1.9 + 0.25 * Math.sin(t * 13); j.el = -0.3; j.lean = -0.05;
     } else if (anim === "dive") {
-      j.pitch = 1.45; j.offY = -0.62; j.shL = -3.0; j.shR = -3.0; j.shZ = 0.15; j.el = 0;
+      j.pitch = 1.45; j.offY = -0.12; j.shL = -3.0; j.shR = -3.0; j.shZ = 0.4; j.el = 0;
       j.hipL = 0.1; j.hipR = 0.1; j.kneeL = 0.15; j.kneeR = 0.15; j.headX = -0.6;
     } else if (anim === "stumble") {
       j.pitch = -0.55 + 0.2 * Math.sin(t * 20); j.offY = -0.1;
@@ -111,42 +113,48 @@ export function GuilhermeCharacter({ pose, look }: CharacterProps) {
 
   const hoodie = <meshStandardMaterial color={look.hoodie} roughness={0.85} />;
   const pants = <meshStandardMaterial color={look.pants} roughness={0.8} />;
-  const skin = <meshStandardMaterial color={SKIN} roughness={0.7} />;
+  const skin = <meshStandardMaterial color={SKIN} roughness={0.75} />;
+  const hair = <meshStandardMaterial color={HAIR} roughness={0.9} />;
 
+  // Stubby arm: sleeve, short forearm and a big round fist.
   const arm = (side: 1 | -1, ref: typeof armL, fore: typeof foreL) => (
-    <group ref={ref} position={[0.27 * side, 0.5, 0]}>
-      <mesh position={[0, -0.14, 0]} castShadow>
-        <capsuleGeometry args={[0.068, 0.2, 3, 8]} />
+    <group ref={ref} position={[0.37 * side, 0.42, 0]}>
+      <mesh position={[0, -0.1, 0]} castShadow>
+        <capsuleGeometry args={[0.105, 0.1, 3, 10]} />
         {hoodie}
       </mesh>
-      <group ref={fore} position={[0, -0.29, 0]}>
-        <mesh position={[0, -0.12, 0]} castShadow>
-          <capsuleGeometry args={[0.06, 0.18, 3, 8]} />
+      <group ref={fore} position={[0, -0.2, 0]}>
+        <mesh position={[0, -0.06, 0]} castShadow>
+          <capsuleGeometry args={[0.098, 0.04, 3, 10]} />
           {hoodie}
         </mesh>
-        <mesh position={[0, -0.28, 0]}>
-          <sphereGeometry args={[0.066, 8, 6]} />
+        <mesh position={[0, -0.2, 0]} castShadow>
+          <sphereGeometry args={[0.12, 12, 10]} />
           {skin}
         </mesh>
       </group>
     </group>
   );
 
+  // Short leg with a rolled cuff and a chunky shoe.
   const leg = (side: 1 | -1, ref: typeof legL, shin: typeof shinL) => (
-    <group ref={ref} position={[0.1 * side, -0.02, 0]}>
-      <mesh position={[0, -0.21, 0]} castShadow>
-        <capsuleGeometry args={[0.088, 0.26, 3, 8]} />
+    <group ref={ref} position={[0.15 * side, 0, 0]}>
+      <mesh position={[0, -0.1, 0]} castShadow>
+        <capsuleGeometry args={[0.125, 0.06, 3, 10]} />
         {pants}
       </mesh>
-      <group ref={shin} position={[0, -0.4, 0]}>
-        <mesh position={[0, -0.2, 0]} castShadow>
-          <capsuleGeometry args={[0.072, 0.26, 3, 8]} />
+      <group ref={shin} position={[0, -0.2, 0]}>
+        <mesh position={[0, -0.07, 0]} castShadow>
+          <capsuleGeometry args={[0.118, 0.04, 3, 10]} />
           {pants}
         </mesh>
-        <mesh position={[0, -0.43, 0.05]} castShadow>
-          <boxGeometry args={[0.16, 0.11, 0.3]} />
-          <meshStandardMaterial color={SHOE} roughness={0.6} />
+        <mesh position={[0, -0.15, 0]}>
+          <cylinderGeometry args={[0.135, 0.135, 0.06, 12]} />
+          {pants}
         </mesh>
+        <RoundedBox args={[0.24, 0.14, 0.36]} radius={0.06} smoothness={3} position={[0, -0.21, 0.05]} castShadow>
+          <meshStandardMaterial color={SHOE} roughness={0.6} />
+        </RoundedBox>
       </group>
     </group>
   );
@@ -155,54 +163,41 @@ export function GuilhermeCharacter({ pose, look }: CharacterProps) {
     <group scale={0.9}>
       <group ref={body} position={[0, HIP_Y, 0]}>
         <group ref={torso}>
-          <mesh position={[0, 0.3, 0]} scale={[1.18, 1, 0.85]} castShadow>
-            <capsuleGeometry args={[0.19, 0.3, 4, 10]} />
+          <RoundedBox args={[0.66, 0.62, 0.46]} radius={0.16} smoothness={4} position={[0, 0.25, 0]} castShadow>
             {hoodie}
-          </mesh>
-          {/* hood resting on the shoulders */}
-          <mesh position={[0, 0.56, -0.13]} scale={[1.15, 0.7, 0.8]}>
+          </RoundedBox>
+          {/* hood resting behind the neck */}
+          <mesh position={[0, 0.5, -0.2]} scale={[1.5, 0.75, 0.8]}>
             <sphereGeometry args={[0.16, 10, 8]} />
             {hoodie}
           </mesh>
-          <mesh position={[0, 0.63, 0]}>
-            <cylinderGeometry args={[0.065, 0.07, 0.12, 8]} />
-            {skin}
-          </mesh>
-          <group ref={head} position={[0, 0.8, 0]}>
-            <mesh scale={[0.95, 1.08, 1]} castShadow>
-              <sphereGeometry args={[0.17, 14, 12]} />
+          <group ref={head} position={[0, 0.54, 0]}>
+            <RoundedBox args={[0.74, 0.62, 0.64]} radius={0.22} smoothness={5} position={[0, 0.29, 0]} castShadow>
               {skin}
-            </mesh>
-            {/* hair: cap plus a swept fringe */}
-            <mesh position={[0, 0.03, -0.015]} rotation={[-0.3, 0, 0]} scale={[1, 1.08, 1.04]}>
-              <sphereGeometry args={[0.178, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
-              <meshStandardMaterial color={HAIR} roughness={0.9} />
-            </mesh>
-            <mesh position={[0.02, 0.165, 0.09]} rotation={[0.5, 0, -0.15]} scale={[1.5, 0.55, 1]}>
-              <sphereGeometry args={[0.085, 10, 8]} />
-              <meshStandardMaterial color={HAIR} roughness={0.9} />
-            </mesh>
+            </RoundedBox>
+            {/* hair: rounded cap, back of the head and a swept quiff */}
+            <RoundedBox args={[0.78, 0.3, 0.68]} radius={0.14} smoothness={4} position={[0, 0.5, -0.02]}>
+              {hair}
+            </RoundedBox>
+            <RoundedBox args={[0.78, 0.34, 0.24]} radius={0.1} smoothness={3} position={[0, 0.32, -0.23]}>
+              {hair}
+            </RoundedBox>
+            <RoundedBox
+              args={[0.52, 0.2, 0.26]}
+              radius={0.09}
+              smoothness={3}
+              position={[0.05, 0.62, 0.24]}
+              rotation={[-0.35, 0, -0.12]}
+            >
+              {hair}
+            </RoundedBox>
+            {/* tall pill eyes */}
             {[-1, 1].map((s) => (
-              <group key={s}>
-                <mesh position={[0.062 * s, 0.02, 0.152]}>
-                  <sphereGeometry args={[0.022, 8, 6]} />
-                  <meshStandardMaterial color={DARK} roughness={0.4} />
-                </mesh>
-                <mesh position={[0.062 * s, 0.068, 0.15]} rotation={[0, 0, -0.12 * s]}>
-                  <boxGeometry args={[0.055, 0.014, 0.012]} />
-                  <meshStandardMaterial color={HAIR} />
-                </mesh>
-                <mesh position={[0.165 * s, 0, 0]} scale={[0.5, 1, 0.8]}>
-                  <sphereGeometry args={[0.04, 6, 6]} />
-                  {skin}
-                </mesh>
-              </group>
+              <mesh key={s} position={[0.13 * s, 0.24, 0.318]} scale={[1, 1, 0.35]}>
+                <capsuleGeometry args={[0.024, 0.07, 3, 8]} />
+                <meshStandardMaterial color={DARK} roughness={0.35} />
+              </mesh>
             ))}
-            {/* smile */}
-            <mesh position={[0, -0.045, 0.155]} rotation={[0, 0, Math.PI]}>
-              <torusGeometry args={[0.05, 0.011, 6, 12, Math.PI]} />
-              <meshStandardMaterial color="#ffffff" roughness={0.4} />
-            </mesh>
           </group>
           {arm(1, armL, foreL)}
           {arm(-1, armR, foreR)}

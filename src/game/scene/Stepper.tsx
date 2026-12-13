@@ -13,7 +13,7 @@ import { useGame } from "../store";
 
 const SIM_STEP = 1 / 90;
 const CAM_DIST = 6.5;
-const CAM_HEIGHT = 1.45;
+const CAM_HEIGHT = 1.35;
 
 export function Stepper({ onReady }: { onReady: () => void }) {
   const light = useRef<DirectionalLight>(null);
