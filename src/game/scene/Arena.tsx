@@ -143,18 +143,18 @@ export function Arena() {
 
       {/* finish gate */}
       <group position={[0, finishY, finishZ]}>
-        {[-5, 5].map((x) => (
+        {[-5.75, 5.75].map((x) => (
           <mesh key={x} position={[x, 2, 0]} castShadow>
             <cylinderGeometry args={[0.25, 0.25, 4, 10]} />
             <meshStandardMaterial color={TONES.red} roughness={0.5} />
           </mesh>
         ))}
         <mesh position={[0, 3.6, 0]}>
-          <boxGeometry args={[10.5, 1, 0.2]} />
+          <boxGeometry args={[12, 1, 0.2]} />
           <meshStandardMaterial map={checker} roughness={0.7} />
         </mesh>
         <mesh position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[10, 1]} />
+          <planeGeometry args={[11, 1]} />
           <meshStandardMaterial map={checker} roughness={0.7} />
         </mesh>
       </group>

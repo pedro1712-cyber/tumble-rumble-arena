@@ -10,7 +10,7 @@ export function Victory() {
   const play = useGame((s) => s.play);
   const back = useGame((s) => s.backToMenu);
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-start justify-center p-6 pt-[8vh]">
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-start p-6 sm:p-12">
       <div className={`${PANEL} flex w-full max-w-md flex-col items-center gap-4 p-8 text-center`}>
         <h2 className="font-display text-6xl text-primary">VITÓRIA!</h2>
         <p className="text-lg font-extrabold">{name} cruzou a linha de chegada.</p>
