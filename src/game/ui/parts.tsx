@@ -39,16 +39,24 @@ export const PANEL = "pointer-events-auto rounded-3xl border-4 border-card bg-ca
 export function PlayersBadge({ className }: { className?: string }) {
   const roster = useGame((s) => s.roster);
   const name = useGame((s) => s.profile.name);
+  const [imgFailed, setImgFailed] = useState(false);
   const count = roster.length;
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <img
-        src={portrait.url}
-        alt="Guilherme Donatangelo"
-        width={48}
-        height={48}
-        className="size-12 shrink-0 rounded-full border-3 border-primary object-cover"
-      />
+      {imgFailed ? (
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-full border-3 border-primary bg-primary/15 font-display text-lg text-primary">
+          GD
+        </div>
+      ) : (
+        <img
+          src={portrait.url}
+          alt="Guilherme Donatangelo"
+          width={48}
+          height={48}
+          onError={() => setImgFailed(true)}
+          className="size-12 shrink-0 rounded-full border-3 border-primary object-cover"
+        />
+      )}
       <div className="min-w-0 leading-tight">
         <div className="truncate font-display text-lg">{name}</div>
         <div className="text-sm font-bold text-muted-foreground">

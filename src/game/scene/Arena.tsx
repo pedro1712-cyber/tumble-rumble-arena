@@ -1,12 +1,8 @@
 // Draws the level data from the sim. Mounted after <Stepper>, so its
 // useFrame reads positions the stepper has already advanced this frame.
-import { Clone, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, BufferGeometry, type Group, type Mesh } from "three";
-
-import cloudModel from "@/assets/models/cloud.glb.asset.json";
-import flagModel from "@/assets/models/flag.glb.asset.json";
 
 import { getRuntime } from "../runtime";
 import type { Solid } from "../sim/level";
@@ -163,15 +159,27 @@ export function Arena() {
   );
 }
 
-/** Flags marking each checkpoint; loads a model, so it sits in its own Suspense. */
+/** Flags marking each checkpoint: pole with a waving cloth built in code. */
 export function CheckpointFlags() {
-  const { scene } = useGLTF(flagModel.url);
   const { checkpoints } = getRuntime().game.level;
   return (
     <group>
       {checkpoints.slice(1).flatMap((c, i) =>
         [-1, 1].map((side) => (
-          <Clone key={`${i}:${side}`} object={scene} position={[side * 4.4, c.y, c.z]} scale={1.6} />
+          <group key={`${i}:${side}`} position={[side * 4.4, c.y, c.z]}>
+            <mesh position={[0, 0.8, 0]} castShadow>
+              <cylinderGeometry args={[0.06, 0.08, 1.6, 8]} />
+              <meshStandardMaterial color={TONES.cream} roughness={0.6} />
+            </mesh>
+            <mesh position={[0.42, 1.35, 0]} castShadow>
+              <boxGeometry args={[0.72, 0.44, 0.04]} />
+              <meshStandardMaterial color={TONES.red} roughness={0.55} />
+            </mesh>
+            <mesh position={[0.24, 1.35, 0.03]}>
+              <sphereGeometry args={[0.1, 10, 8]} />
+              <meshStandardMaterial color={TONES.sun} roughness={0.5} />
+            </mesh>
+          </group>
         )),
       )}
     </group>
@@ -185,15 +193,32 @@ const CLOUDS: [number, number, number, number][] = [
 ];
 
 export function Clouds() {
-  const { scene } = useGLTF(cloudModel.url);
+  const puffs = useMemo(
+    () =>
+      CLOUDS.map(([x, y, z, s]) => ({
+        x, y, z, s,
+        puffs: [
+          [0, 0, 0, 1],
+          [0.9, -0.1, 0.2, 0.72],
+          [-0.85, -0.12, -0.1, 0.66],
+          [0.35, 0.32, -0.15, 0.6],
+          [-0.4, 0.25, 0.3, 0.5],
+        ] as [number, number, number, number][],
+      })),
+    [],
+  );
   return (
     <group>
-      {CLOUDS.map(([x, y, z, s], i) => (
-        <Clone key={i} object={scene} position={[x, y, z]} scale={s} rotation={[0, i * 1.3, 0]} />
+      {puffs.map((c, i) => (
+        <group key={i} position={[c.x, c.y, c.z]} scale={c.s} rotation={[0, i * 1.3, 0]}>
+          {c.puffs.map(([px, py, pz, r], k) => (
+            <mesh key={k} position={[px, py, pz]}>
+              <sphereGeometry args={[r, 12, 10]} />
+              <meshStandardMaterial color="#ffffff" roughness={1} />
+            </mesh>
+          ))}
+        </group>
       ))}
     </group>
   );
 }
-
-useGLTF.preload(cloudModel.url);
-useGLTF.preload(flagModel.url);
