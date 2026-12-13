@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture (Dona Run)
+
+- Rules and physics live in `src/game/sim/` as plain TypeScript with no React or three.js imports; the scene only draws their state. Why: rules stay unit-testable (`src/test/game-sim.test.ts`).
+- Feel values are named constants in `TUNING` (`src/game/sim/sim.ts`) and the course is data in `src/game/sim/level.ts`. Why: tuning never needs code changes.
+- Conventions: +Y up, course along +Z, yaw 0 faces +Z, forward = (sin yaw, cos yaw), screen-right at yaw 0 is -X. Movement is camera-relative.
+- `src/game/scene/Stepper.tsx` is the only place that advances the game each frame; per-frame state lives in `src/game/runtime.ts`, UI state in the zustand store `src/game/store.ts` (updated at most ~10 Hz). Why: no React re-renders per frame.
+- Character models implement `CharacterProps` (`src/game/scene/character/types.ts`) and are selected in `character/index.ts`. Why: the placeholder can be swapped for a rigged GLB in one line.
+- Networking goes through `GameTransport` (`src/game/net/transport.ts`); only `OfflineTransport` exists. An online version implements the same interface over Lovable Cloud realtime (one channel per room, max 8 players, max 8 msgs/s each). Never show remote players or counts that do not come from the transport.
+- Debug hooks (dev only): `window.__game` (`state`, `play()`, `menu()`, `customize()`, `sim(seconds, input)`, `teleport(x,y,z)`, `look(yaw,pitch)`); the canvas wrapper sets `data-scene-ready`.
+- The game route uses `ssr: false`; CC0 model credits are in `src/assets/models/CREDITS.md`.

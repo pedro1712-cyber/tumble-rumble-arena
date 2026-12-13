@@ -1,0 +1,152 @@
+// What the interface shows. Fast-changing values stay in runtime.ts.
+import { create } from "zustand";
+
+import type { RosterEntry } from "./net/transport";
+import { getRuntime } from "./runtime";
+import { resetToIdle, startRace } from "./sim/sim";
+
+export type Phase = "menu" | "customize" | "countdown" | "racing" | "finished";
+
+export type Profile = { name: string; hoodie: string; pants: string };
+
+export const HOODIE_COLORS = ["#e8232f", "#2f6bff", "#18b56b", "#ff9d1c", "#8a4bff", "#1f1f2b"] as const;
+export const PANTS_COLORS = ["#2b3a67", "#1f1f2b", "#8a6a4a", "#d8dbe6"] as const;
+
+const DEFAULT_PROFILE: Profile = { name: "Guilherme", hoodie: HOODIE_COLORS[0], pants: PANTS_COLORS[0] };
+const PROFILE_KEY = "dona-run:profile:v1";
+const BEST_KEY = "dona-run:best:v1";
+
+function loadProfile(): Profile {
+  if (typeof window === "undefined") return DEFAULT_PROFILE;
+  try {
+    const raw = window.localStorage.getItem(PROFILE_KEY);
+    if (!raw) return DEFAULT_PROFILE;
+    const p = JSON.parse(raw) as Partial<Profile>;
+    return {
+      name: typeof p.name === "string" && p.name.trim() ? p.name.slice(0, 14) : DEFAULT_PROFILE.name,
+      hoodie: typeof p.hoodie === "string" ? p.hoodie : DEFAULT_PROFILE.hoodie,
+      pants: typeof p.pants === "string" ? p.pants : DEFAULT_PROFILE.pants,
+    };
+  } catch {
+    return DEFAULT_PROFILE;
+  }
+}
+
+function loadBest(): number | null {
+  if (typeof window === "undefined") return null;
+  const v = Number(window.localStorage.getItem(BEST_KEY));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+type GameStore = {
+  phase: Phase;
+  countdown: number;
+  raceTime: number;
+  progress: number;
+  checkpoint: number;
+  falls: number;
+  finalTime: number | null;
+  bestTime: number | null;
+  newBest: boolean;
+  toast: { id: number; text: string } | null;
+  profile: Profile;
+  roster: RosterEntry[];
+  cameraLocked: boolean;
+  play: () => void;
+  openCustomize: () => void;
+  backToMenu: () => void;
+  setProfile: (patch: Partial<Profile>) => void;
+  finish: (time: number, falls: number) => void;
+  showToast: (text: string) => void;
+};
+
+const selfEntry = (p: Profile): RosterEntry => ({ id: "local", name: p.name, hoodie: p.hoodie });
+
+export const useGame = create<GameStore>((set, get) => ({
+  phase: "menu",
+  countdown: 0,
+  raceTime: 0,
+  progress: 0,
+  checkpoint: 0,
+  falls: 0,
+  finalTime: null,
+  bestTime: loadBest(),
+  newBest: false,
+  toast: null,
+  profile: loadProfile(),
+  roster: [],
+  cameraLocked: false,
+
+  play: () => {
+    const rt = getRuntime();
+    startRace(rt.game);
+    rt.camYaw = 0;
+    rt.camPitch = -0.32;
+    rt.keys.clear();
+    set({
+      phase: "countdown",
+      countdown: 3,
+      raceTime: 0,
+      progress: 0,
+      checkpoint: 0,
+      falls: 0,
+      finalTime: null,
+      newBest: false,
+      toast: null,
+    });
+  },
+
+  openCustomize: () => {
+    resetToIdle(getRuntime().game);
+    set({ phase: "customize" });
+  },
+
+  backToMenu: () => {
+    resetToIdle(getRuntime().game);
+    if (typeof document !== "undefined" && document.pointerLockElement) document.exitPointerLock();
+    set({ phase: "menu", toast: null });
+  },
+
+  setProfile: (patch) => {
+    const profile = { ...get().profile, ...patch };
+    set({ profile });
+    getRuntime().transport.updateSelf(selfEntry(profile));
+    try {
+      window.localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    } catch {
+      // Private mode: the choice still holds for this visit.
+    }
+  },
+
+  finish: (time, falls) => {
+    const best = get().bestTime;
+    const newBest = best === null || time < best;
+    if (newBest) {
+      try {
+        window.localStorage.setItem(BEST_KEY, String(time));
+      } catch {
+        // ignore
+      }
+    }
+    if (typeof document !== "undefined" && document.pointerLockElement) document.exitPointerLock();
+    set({ phase: "finished", finalTime: time, falls, newBest, bestTime: newBest ? time : best });
+  },
+
+  showToast: (text) => set({ toast: { id: Date.now(), text } }),
+}));
+
+export function connectTransport(): () => void {
+  const rt = getRuntime();
+  const off = rt.transport.onRoster((roster) => useGame.setState({ roster }));
+  rt.transport.connect(selfEntry(useGame.getState().profile));
+  return () => {
+    off();
+    rt.transport.disconnect();
+  };
+}
+
+export function formatTime(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, "0")}`;
+}
