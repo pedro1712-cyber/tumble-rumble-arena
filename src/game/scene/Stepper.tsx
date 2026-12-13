@@ -45,8 +45,10 @@ export function Stepper({ onReady }: { onReady: () => void }) {
     for (const e of g.events) {
       if (e.type === "go") useGame.setState({ phase: "racing", countdown: 0 });
       else if (e.type === "checkpoint") {
-        useGame.setState({ checkpoint: e.index });
-        store.showToast("Checkpoint!");
+  useGame.setState({ checkpoint: e.index });
+  store.recordCheckpoint();
+  store.showToast("Checkpoint!");
+}
       } else if (e.type === "respawn") {
         useGame.setState({ falls: p.falls });
         store.showToast("Caiu! De volta ao checkpoint");
